@@ -1,3 +1,7 @@
+---
+# Plain HTML (no layout); front matter only so Jekyll renders the shared header include.
+ptxbench_page: data-recipes
+---
 <!doctype html>
 <html lang="en">
 <head>
@@ -78,44 +82,7 @@ details .tablewrap { margin-top: 8px; }
 </head>
 <body data-page="data-recipes">
 <div class="wrap">
-  <header>
-    <h1><a href="/ptxbench/">PTXBench</a></h1>
-    <div class="authors">
-      <span><a href="https://zhang677.github.io/">Genghan Zhang</a></span>
-      <span><a href="https://github.com/Ubospica">Yixin Dong</a></span>
-      <span><a href="https://www.linkedin.com/in/chengze-fan/">Chengze Fan</a></span>
-      <span><a href="https://zhichenzzz.github.io/">Zhichen Zeng</a></span>
-      <span><a href="https://yueming-yuan.github.io/">Yueming Yuan</a></span>
-      <span><a href="https://www.linkedin.com/in/shaowei-zhu/">Shaowei Zhu</a></span>
-      <span><a href="https://engineering.stanford.edu/people/oyekunle-olukotun">Kunle Olukotun</a></span>
-    </div>
-    <div class="logos">
-      <a href="https://www.stanford.edu/" title="Stanford University"><picture>
-        <source srcset="/assets/ptxbench/logos/stanford-white.svg" media="(prefers-color-scheme: dark)">
-        <img src="/assets/ptxbench/logos/stanford.svg" alt="Stanford University" class="logo-stanford">
-      </picture></a>
-      <a href="https://www.cmu.edu/" title="Carnegie Mellon University"><picture>
-        <source srcset="/assets/ptxbench/logos/cmu-white.svg" media="(prefers-color-scheme: dark)">
-        <img src="/assets/ptxbench/logos/cmu.svg" alt="Carnegie Mellon University" class="logo-cmu">
-      </picture></a>
-      <a href="https://radixark.ai/" title="RadixArk"><picture>
-        <source srcset="/assets/ptxbench/logos/radixark-white-text.svg" media="(prefers-color-scheme: dark)">
-        <img src="/assets/ptxbench/logos/radixark.svg" alt="RadixArk" class="logo-radixark">
-      </picture></a>
-    </div>
-    <p>Can LLMs master new GPU hardware features at the assembly level? What are the data recipes to improve this capability? 
-      Should LLMs program directly in inline PTX, or in a high-level kernel language like Triton?</p>
-    <div class="links">
-      <a href="/publications/ptxbench2026.pdf">Paper</a>
-      <a href="/blog_md/ptxbench.html">Blog</a>
-      <a href="https://github.com/zhang677/PTXBench">Code</a>
-      <a href="https://huggingface.co/collections/Genghan/ptxbench-qwen36-27b-sft-series">Workloads and Checkpoints (Hugging Face)</a>
-    </div>
-    <nav class="tabs" aria-label="PTXBench pages">
-      <a class="tab" data-page="benchmark" href="/ptxbench/">Benchmark</a>
-      <a class="tab" data-page="data-recipes" href="/ptxbench/data-recipes/">Data recipes</a>
-    </nav>
-  </header>
+  {% include ptxbench-header.html %}
 
   <section aria-labelledby="recipe-h">
     <h2 id="recipe-h">The Fixit recipe</h2>
