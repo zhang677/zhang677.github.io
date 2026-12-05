@@ -385,7 +385,7 @@ function renderWorkloads() {
   }
   const note = document.createElement("caption");
   note.style.cssText = "caption-side:bottom;text-align:left;color:var(--text-3);font-size:12.5px;padding-top:8px";
-  note.textContent = "FLOPs: GEMM 2MNK; attention 4·B·H·S²·d forward (halved for causal), 2.5× for backward. Bytes: every input and output read or written once. The reference latency is the median measured next to each correct kernel. No model passed MHA-Bwd d96, so its reference comes from GPT-5.6 Sol and Gemini 3.1 Pro runs on the same H100 workload; no run produced a correct causal MHA-Bwd d96 kernel, so that reference was never timed.";
+  note.textContent = "FLOPs: GEMM 2MNK; attention 4·B·H·S²·d forward (halved for causal), 2.5× for backward. Bytes: every input and output read or written once. The reference latency is the median measured next to each correct kernel. No model passed MHA-Bwd d96, so its reference comes from the benchmark page; no run produced a correct causal MHA-Bwd d96 kernel, so that reference was never timed.";
   t.appendChild(note);
 }
 
