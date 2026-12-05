@@ -85,6 +85,8 @@ th { color: var(--text-2); font-weight: 600; font-size: 12.5px; }
 th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
 h3 { font-size: 15px; margin: 34px 0 6px; }
 .authors { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 15px; margin: 4px 0 2px; }
+.authors span { position: relative; }
+.authors span:not(:last-child)::after { content: "·"; position: absolute; right: -7px; transform: translateX(50%); color: var(--text-3); pointer-events: none; }
 .authors a { color: var(--text); }
 .authors a:hover { color: var(--accent); }
 .logos { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 30px; margin: 12px 0 16px; }
