@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PTXBench Data Recipes</title>
+<meta name="description" content="PTXBench data recipes: fine-tuning Qwen3.6-27B on its own failed CUDA-PTX kernels repaired by stronger teachers">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/assets/ptxbench/ptxbench.css">
+<style>
+:root {
+  --heat-rate: #257de0; --heat-perf: #e8682a;
+  --in-bg: #ebf3fd; --in-border: #c6dbf5; --in-label: #1b64be;
+  --tgt-bg: #fdf1e9; --tgt-border: #f4d4bf; --tgt-label: #b8501a;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --heat-rate: #4a9bf0; --heat-perf: #f07c40;
+  --in-bg: #15212e; --in-border: #24405f; --in-label: #6aabf1;
+  --tgt-bg: #281c14; --tgt-border: #573421; --tgt-label: #f08c55;
+} }
+:root[data-theme="dark"] {
+  --heat-rate: #4a9bf0; --heat-perf: #f07c40;
+  --in-bg: #15212e; --in-border: #24405f; --in-label: #6aabf1;
+  --tgt-bg: #281c14; --tgt-border: #573421; --tgt-label: #f08c55;
+}
+
+h2 { font-size: 21px; margin: 40px 0 6px; letter-spacing: -0.005em; }
+.lede { margin: 0; color: var(--text-2); max-width: 820px; }
+
+.flow { list-style: none; padding: 0; margin: 18px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+.step { position: relative; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 14px 16px 15px; }
+.step + .step::before {
+  content: "→"; position: absolute; left: -24px; top: 50%; transform: translateY(-50%);
+  color: var(--text-3); font-size: 20px; line-height: 1;
+}
+.step .n { display: block; font-size: 12px; font-weight: 600; color: var(--text-3); }
+.step.in { background: var(--in-bg); border-color: var(--in-border); }
+.step.in .n { color: var(--in-label); }
+.step.tgt { background: var(--tgt-bg); border-color: var(--tgt-border); }
+.step.tgt .n { color: var(--tgt-label); }
+.step b { display: block; font-size: 15.5px; line-height: 1.35; margin-top: 4px; }
+.step .model { display: block; margin-top: 8px; font-size: 13.5px; color: var(--text-3); }
+.step small { display: block; margin-top: 6px; font-size: 13px; color: var(--text-2); }
+.flow-note { margin: 12px 0 0; font-size: 13.5px; color: var(--text-2); max-width: 860px; }
+
+.heat { margin-top: 16px; }
+.heat table { font-variant-numeric: tabular-nums; border-collapse: separate; border-spacing: 3px; width: auto; }
+.heat th, .heat td { text-align: center; padding: 0; border-bottom: 0; }
+.heat thead th { font-size: 12px; font-weight: 600; color: var(--text-2); padding: 5px 4px; white-space: normal; vertical-align: bottom; }
+.heat thead tr.split th { font-size: 12.5px; color: var(--text); border-bottom: 2px solid var(--text); padding-bottom: 4px; }
+.heat thead tr.split th.gap, .heat thead tr.split th:first-child { border-bottom: 0; }
+.heat thead tr.group th[colspan] { border-bottom: 1px solid var(--border); }
+.heat th.gap, .heat td.gap { width: 8px; min-width: 8px; padding: 0; }
+.heat tbody th { text-align: left; font-size: 13.5px; font-weight: 600; color: var(--text); padding: 3px 14px 3px 0; white-space: nowrap; }
+.heat tbody th small { display: block; font-weight: 400; color: var(--text-3); font-size: 12px; }
+.heat td.v { min-width: 62px; height: 50px; border-radius: 6px; font-size: 14px; font-weight: 600; line-height: 1.15; }
+.heat td.v small { display: block; font-size: 11px; font-weight: 400; opacity: .78; margin-top: 2px; }
+.heat td.v.zero { color: var(--text-3); font-weight: 400; }
+.heat tr.mean td.v { outline: 1px dashed var(--border); outline-offset: -1px; }
+.heat td.v:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.scale { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-2); margin-top: 10px; }
+.scale .bar { width: 160px; height: 10px; border-radius: 3px; border: 1px solid var(--border); }
+.detail { min-height: 22px; font-size: 13.5px; color: var(--text); margin-top: 6px; }
+.notes p { margin: 8px 0 0; }
+details { margin-top: 18px; font-size: 13.5px; }
+details summary { cursor: pointer; color: var(--accent); }
+details .tablewrap { margin-top: 8px; }
+.data-table td:nth-child(2), .data-table th:nth-child(2) { text-align: right; }
+.data-table tfoot td { font-weight: 600; border-top: 2px solid var(--border); }
+.get { margin-top: 14px; }
+.get .choice span a { color: var(--accent); }
+@media (max-width: 720px) {
+  .flow { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .step + .step::before { content: "↓"; left: 50%; top: -23px; transform: translateX(-50%); }
+  .heat td.v { min-width: 54px; font-size: 13px; }
+}
+</style>
+</head>
+<body data-page="data-recipes">
+<div class="wrap">
+  <header>
+    <h1><a href="/ptxbench/">PTXBench</a></h1>
+    <div class="authors">
+      <span><a href="https://zhang677.github.io/">Genghan Zhang</a></span>
+      <span><a href="https://github.com/Ubospica">Yixin Dong</a></span>
+      <span><a href="https://www.linkedin.com/in/chengze-fan/">Chengze Fan</a></span>
+      <span><a href="https://zhichenzzz.github.io/">Zhichen Zeng</a></span>
+      <span><a href="https://yueming-yuan.github.io/">Yueming Yuan</a></span>
+      <span><a href="https://www.linkedin.com/in/shaowei-zhu/">Shaowei Zhu</a></span>
+      <span><a href="https://engineering.stanford.edu/people/oyekunle-olukotun">Kunle Olukotun</a></span>
+    </div>
+    <div class="logos">
+      <a href="https://www.stanford.edu/" title="Stanford University"><picture>
+        <source srcset="/assets/ptxbench/logos/stanford-white.svg" media="(prefers-color-scheme: dark)">
+        <img src="/assets/ptxbench/logos/stanford.svg" alt="Stanford University" class="logo-stanford">
+      </picture></a>
+      <a href="https://www.cmu.edu/" title="Carnegie Mellon University"><picture>
+        <source srcset="/assets/ptxbench/logos/cmu-white.svg" media="(prefers-color-scheme: dark)">
+        <img src="/assets/ptxbench/logos/cmu.svg" alt="Carnegie Mellon University" class="logo-cmu">
+      </picture></a>
+      <a href="https://radixark.ai/" title="RadixArk"><picture>
+        <source srcset="/assets/ptxbench/logos/radixark-white-text.svg" media="(prefers-color-scheme: dark)">
+        <img src="/assets/ptxbench/logos/radixark.svg" alt="RadixArk" class="logo-radixark">
+      </picture></a>
+    </div>
+    <p>Can LLMs master new GPU hardware features at the assembly level? Should they program directly in inline PTX,
+      or in a high-level kernel language like Triton? What are the data recipes to improve this capability?</p>
+    <div class="links">
+      <a href="/publications/ptxbench2026.pdf">Paper</a>
+      <a href="/blog_md/ptxbench.html">Blog</a>
+      <a href="https://github.com/zhang677/PTXBench">Code</a>
+      <a href="https://huggingface.co/collections/Genghan/ptxbench-qwen36-27b-sft-series">Workloads and Checkpoints (Hugging Face)</a>
+    </div>
+    <nav class="tabs" aria-label="PTXBench pages">
+      <a class="tab" data-page="benchmark" href="/ptxbench/">Benchmark</a>
+      <a class="tab" data-page="data-recipes" href="/ptxbench/data-recipes/">Data recipes</a>
+    </nav>
+  </header>
+
+  <section aria-labelledby="recipe-h">
+    <h2 id="recipe-h">The Fixit recipe</h2>
+    <p class="lede">Fixit fine-tunes Qwen3.6-27B on repairs of its own failed CUDA-PTX kernels for H100.</p>
+    <ol class="flow">
+      <li class="step in"><span class="n">Input</span>
+        <b>Wrong kernels generated by the Student</b><span class="model">Qwen3.6-27B</span>
+        <small>with the compiler, correctness and profiler feedback it received</small></li>
+      <li class="step tgt"><span class="n">Target, part 1</span>
+        <b>Teacher's reasoning for fixing the kernel</b><span class="model">GLM 5.2</span>
+        <small>from the failure and its feedback to the repair</small></li>
+      <li class="step tgt"><span class="n">Target, part 2</span>
+        <b>Teacher's fixed kernel</b><span class="model">Gemini 3.1 Pro</span>
+        <small>kept only if it passes the correctness check</small></li>
+    </ol>
+    <p class="flow-note">Each example gives the student the task, its wrong kernel and the feedback, and trains it to
+      write the reasoning followed by the fixed kernel. The fixed kernel comes first in time: once it passes, the reasoning
+      teacher writes the rationale that leads from the failure to it.</p>
+  </section>
+
+  <section aria-labelledby="results-h">
+    <h2 id="results-h">Results</h2>
+    <div class="controls" aria-label="Filters">
+      <div class="row"><div class="row-label">GPU</div><div class="chips" id="f-gpu"></div></div>
+      <div class="row"><div class="row-label">Metric</div><div class="chips" id="f-metric"></div></div>
+      <div class="row"><div class="row-label">Instruction qualification</div><div>
+        <div class="chips" id="f-rule"></div>
+        <a class="criteria-link" href="/ptxbench/#criteria">Which instructions count?</a>
+      </div></div>
+      <div class="row"><div class="row-label">Language</div><div class="chips" id="f-lang"></div></div>
+    </div>
+    <div class="heat tablewrap"><table id="heat"></table></div>
+    <div class="scale" id="scale"></div>
+    <div class="detail" id="detail" aria-live="polite"></div>
+    <div class="notes" id="heat-notes"></div>
+    <details>
+      <summary>Workloads, references and roofline</summary>
+      <div class="tablewrap"><table id="workloads"></table></div>
+    </details>
+  </section>
+
+  <section aria-labelledby="data-h">
+    <h2 id="data-h">Training data</h2>
+    <p class="lede" id="data-lede"></p>
+    <div class="tablewrap"><table class="data-table" id="data"></table></div>
+    <p class="note-dim" id="data-note"></p>
+  </section>
+
+  <section aria-labelledby="get-h">
+    <h2 id="get-h">Checkpoint and dataset</h2>
+    <div class="choices get">
+      <a class="choice" href="https://huggingface.co/Genghan/PTXBench-Qwen3.6-27B-s1">
+        <b>Qwen3.6-27B + Fixit <span aria-hidden="true">↗</span></b>
+        <span>LoRA adapter (rank 32) for Qwen/Qwen3.6-27B trained on the Fixit recipe, on Hugging Face.</span>
+      </a>
+      <a class="choice" href="https://huggingface.co/datasets/Genghan/PTXBench-Qwen3.6-27B-SFT">
+        <b>PTXBench-Qwen3.6-27B-SFT <span aria-hidden="true">↗</span></b>
+        <span>We also tried other recipes that vary problem coverage, data balance and the reasoning
+          teacher. All of the SFT data, Fixit's included, is in this dataset.</span>
+      </a>
+    </div>
+  </section>
+
+</div>
+
+<script src="/assets/ptxbench/nav.js"></script>
+<script>
+(() => {
+"use strict";
+const DATA_URL = "/assets/ptxbench/data_recipes.json";
+const METRICS = {rate: "Correctness rate", perf: "Best performance"};
+const RULES = {Q: "Specialized compute or data", U: "Don't care"};
+const LANGS = {triton: "Triton", cuda: "CUDA-PTX"};
+const SCALE_MAX = 50;            // % at which a cell reaches full color (both metrics)
+const MODEL_NOTE = {base: "before SFT"};
+
+let D, P = {}, state;
+const $ = (id) => document.getElementById(id);
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmtInt = (v) => Math.round(v).toLocaleString("en-US");
+const fmtTok = (v) => v >= 1e6 ? (v / 1e6).toFixed(2) + "M" : v >= 1e4 ? (v / 1e3).toFixed(1) + "k" : fmtInt(v);
+// one decimal, ties to even, as the paper's figures print (6/96 = 6.25% -> 6.2%)
+const round1 = (v) => { const x = v * 10, f = Math.floor(x);
+  return (Math.abs(x - f - 0.5) < 1e-9 ? (f % 2 === 0 ? f : f + 1) : Math.round(x)) / 10; };
+const pct = (v) => round1(v).toFixed(1) + "%";
+
+function readHash() {
+  const s = {metric: "rate", rule: "Q", lang: "cuda"};
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (METRICS[p.get("m")]) s.metric = p.get("m");
+  if (RULES[p.get("q")]) s.rule = p.get("q");
+  if (LANGS[p.get("lang")]) s.lang = p.get("lang");
+  return s;
+}
+function writeHash() {
+  history.replaceState(null, "", "#" + new URLSearchParams({m: state.metric, q: state.rule, lang: state.lang}));
+}
+const qMeasured = (lang) => D.q_measured.includes(lang);
+const rule = () => qMeasured(state.lang) ? state.rule : "U";
+
+function chip(label, pressed, disabled, onclick, title) {
+  const b = document.createElement("button");
+  b.className = "chip"; b.type = "button"; b.textContent = label;
+  b.setAttribute("aria-pressed", pressed ? "true" : "false");
+  b.disabled = !!disabled;
+  if (title) b.title = title;
+  b.addEventListener("click", onclick);
+  return b;
+}
+function renderControls() {
+  const g = $("f-gpu"); g.replaceChildren();
+  g.appendChild(chip("H100", true, false, () => {}));
+  const m = $("f-metric"); m.replaceChildren();
+  for (const [id, label] of Object.entries(METRICS)) m.appendChild(chip(label, state.metric === id, false, () => { state.metric = id; update(); }));
+  const r = $("f-rule"); r.replaceChildren();
+  for (const [id, label] of Object.entries(RULES)) {
+    const off = id === "Q" && !qMeasured(state.lang);
+    r.appendChild(chip(label, rule() === id, off, () => { state.rule = id; update(); },
+      off ? "Instruction execution was not profiled for the Triton kernels" : ""));
+  }
+  const l = $("f-lang"); l.replaceChildren();
+  for (const [id, label] of Object.entries(LANGS)) l.appendChild(chip(label, state.lang === id, false, () => { state.lang = id; update(); }));
+}
+
+// columns: problems with data in this language, grouped as on the paper's heatmaps
+function columns() {
+  return D.problems.filter(p => D.models[state.lang].some(m => D.cells[`${state.lang}|${m.id}|${p.id}`]));
+}
+function groupOf(p) { const m = p.id.match(/^mha-.*-(d\d+)/); return m ? "MHA " + m[1] : null; }
+
+function rgba(hex, a) {
+  const n = parseInt(hex.replace("#", ""), 16);
+  return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
+}
+
+function cellValue(c) {
+  const e = c[rule()];
+  return state.metric === "rate" ? e.rate : e.best_pct;
+}
+
+function rows() {
+  const out = D.models[state.lang].map(m => ({id: m.id, label: m.label, note: MODEL_NOTE[m.id] || ""}));
+  const seeds = D.models[state.lang].filter(m => m.id.startsWith("seed")).map(m => m.id);
+  if (seeds.length > 1) out.push({id: "mean", label: "Fixit · mean", note: `of ${seeds.length} seeds`, seeds});
+  return out;
+}
+
+function describe(row, p, c) {
+  const e = c[rule()], q = rule() === "Q" ? " that execute a specialized instruction" : "";
+  const who = row.label + (row.note ? ` (${row.note})` : "");
+  if (row.id === "mean") {
+    return state.metric === "rate"
+      ? `${who}, ${p.label}: mean correctness ${pct(e.rate)}${q ? " (qualifying kernels only)" : ""}.`
+      : `${who}, ${p.label}: mean of the seeds' best ${pct(e.best_pct)} of roofline.`;
+  }
+  if (state.metric === "rate") return `${who}, ${p.label}: ${e.n_correct} of ${D.turn_rows} kernels correct${q}.`;
+  if (!e.best_pct) return `${who}, ${p.label}: no correct kernel${q}.`;
+  const w = D.workloads[e.best_definition];
+  const where = p.definitions.length > 1 ? ` on ${w.label}` : "";
+  return `${who}, ${p.label}: best kernel${where} runs at ${e.best_kernel_speedup.toFixed(3)}× the reference = ` +
+    `${e.best_tflops.toPrecision(3)} TFLOPS = ${pct(e.best_pct)} of the ${w.roofline_tflops.toPrecision(3)} TFLOPS roofline.`;
+}
+
+function meanCell(seeds, pid) {
+  const cs = seeds.map(s => D.cells[`${state.lang}|${s}|${pid}`]).filter(Boolean);
+  const avg = (f) => cs.reduce((a, c) => a + f(c[rule()]), 0) / cs.length;
+  return {[rule()]: {rate: avg(e => e.rate), best_pct: avg(e => e.best_pct), mean: true}};
+}
+
+function renderHeat() {
+  const t = $("heat"); t.replaceChildren();
+  const cols = columns(), heat = css(state.metric === "rate" ? "--heat-rate" : "--heat-perf");
+  const isDark = css("--bg").toLowerCase() !== "#ffffff";
+  const th = (text, attrs = {}) => { const e = document.createElement("th"); e.textContent = text;
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+  const thead = t.createTHead();
+  // row 1: training vs held-out; row 2: problem families; row 3: variants
+  const r1 = thead.insertRow(); r1.className = "split"; r1.appendChild(th(""));
+  const r2 = thead.insertRow(); r2.className = "group"; r2.appendChild(th(""));
+  const r3 = thead.insertRow(); r3.appendChild(th("Model", {scope: "col", style: "text-align:left"}));
+  let i = 0;
+  while (i < cols.length) {
+    const split = cols[i].split; let j = i;
+    while (j < cols.length && cols[j].split === split) j++;
+    if (i > 0) { r1.appendChild(th("", {class: "gap"})); r2.appendChild(th("", {class: "gap"})); r3.appendChild(th("", {class: "gap"})); }
+    r1.appendChild(th(split === "train" ? "Trained on" : "Held out", {colspan: j - i}));
+    let k = i;
+    while (k < j) {
+      const g = groupOf(cols[k]); let l = k;
+      while (l < j && groupOf(cols[l]) === g && g) l++;
+      if (g) { r2.appendChild(th(g, {colspan: l - k})); for (let x = k; x < l; x++) r3.appendChild(th(cols[x].short, {scope: "col"})); k = l; }
+      else { r2.appendChild(th("")); r3.appendChild(th(cols[k].short, {scope: "col"})); k++; }
+    }
+    i = j;
+  }
+  const tb = t.createTBody();
+  for (const row of rows()) {
+    const tr = tb.insertRow(); if (row.id === "mean") tr.className = "mean";
+    const h = document.createElement("th"); h.scope = "row"; h.textContent = row.label;
+    if (row.note) { const s = document.createElement("small"); s.textContent = row.note; h.appendChild(s); }
+    tr.appendChild(h);
+    cols.forEach((p, idx) => {
+      if (idx > 0 && cols[idx - 1].split !== p.split) { const g = tr.insertCell(); g.className = "gap"; }
+      const c = row.id === "mean" ? meanCell(row.seeds, p.id) : D.cells[`${state.lang}|${row.id}|${p.id}`];
+      const td = tr.insertCell(); td.className = "v"; td.tabIndex = 0;
+      const v = cellValue(c), e = c[rule()];
+      const a = Math.min(v / SCALE_MAX, 1) * 0.9;
+      if (v > 0) {
+        td.style.background = rgba(heat, a);
+        td.style.color = !isDark && a > 0.5 ? "#ffffff" : "";
+        td.textContent = pct(v);
+        const sub = document.createElement("small");
+        sub.textContent = e.mean ? "" : state.metric === "rate" ? `${e.n_correct}/${D.turn_rows}` : `${e.best_kernel_speedup.toFixed(2)}×`;
+        if (sub.textContent) td.appendChild(sub);
+      } else { td.classList.add("zero"); td.textContent = "–"; }
+      const text = describe(row, p, c);
+      td.title = text; td.setAttribute("aria-label", text);
+      const show = () => { $("detail").textContent = text; };
+      td.addEventListener("pointerenter", show); td.addEventListener("focus", show); td.addEventListener("click", show);
+    });
+  }
+  $("detail").textContent = "Hover or tap a cell for details.";
+  $("scale").innerHTML = "";
+  const bar = document.createElement("span"); bar.className = "bar";
+  bar.style.background = `linear-gradient(90deg, ${rgba(heat, 0)}, ${rgba(heat, 0.9)})`;
+  $("scale").append("0%", bar, `≥ ${SCALE_MAX}%`, document.createTextNode(state.metric === "rate"
+    ? " · small: correct kernels of 96" : " · small: best kernel's speedup over the reference"));
+}
+
+function renderNotes() {
+  const r = rule(), q = r === "Q";
+  const items = [];
+  if (state.metric === "rate") {
+    items.push(`<b>Correctness rate.</b> The base model and Fixit, trained three times with different data-shuffle seeds, on the four training problems and nine held-out ones. Every cell covers 96 kernels: 12 trajectories (4 prompt variants × 3 repeats) of 8 turns, with compiler, correctness and performance feedback after each turn. The rate is the share of all ${D.turn_rows} kernels that pass the correctness check${q
+      ? " and execute a specialized compute or data instruction at runtime" : ""}: the paper's per-turn correctness. Turns lost when a trajectory hits the context limit count as failures.`);
+  } else {
+    items.push(`<b>Best performance.</b> % of roofline of the best ${q ? "qualifying " : ""}correct kernel among the ${D.turn_rows}: its measured speedup × the reference's throughput (median reference latency on that workload), ÷ min(peak bf16 FLOP/s, arithmetic intensity × HBM bandwidth) on ${D.gpu.label} (${fmtInt(D.gpu.tflops)} TFLOPS, ${D.gpu.tbps} TB/s). The small number is the paper's speedup metric.`);
+  }
+  if (state.lang === "cuda") {
+    const same = D.models.cuda.every(m => columns().every(p => { const c = D.cells[`cuda|${m.id}|${p.id}`];
+      return !c || (c.Q.n_correct === c.U.n_correct && c.Q.best_pct === c.U.best_pct); }));
+    items.push(q ? `<b>Instructions.</b> ${same ? `Every correct CUDA-PTX kernel here executes a specialized instruction, so this view matches "Don't care".` : `Correct kernels that do not execute a specialized instruction are left out.`} Before SFT, Qwen3.6-27B writes no correct CUDA-PTX kernel on these problems.`
+                 : `<b>Seeds.</b> The three Fixit runs differ only in the order the 158 records are shuffled during training.`);
+  } else {
+    items.push(`<b>Triton.</b> The paper's cross-language transfer study evaluated Fixit (seed 0) and the base model writing Triton for GEMM and the four training problems. These kernels were not profiled for instruction execution, so only "Don't care" is available. Fixit was trained on CUDA-PTX only.`);
+  }
+  $("heat-notes").innerHTML = items.map(x => `<p class="note-dim">${x}</p>`).join("");
+}
+
+function renderWorkloads() {
+  const t = $("workloads"); t.replaceChildren();
+  const head = ["Problem", "Definition", "Shape", "Bound", "Reference latency", "Reference % of roofline"];
+  const hr = t.createTHead().insertRow();
+  for (const h of head) { const e = document.createElement("th"); e.textContent = h; hr.appendChild(e); }
+  const tb = t.createTBody();
+  for (const p of D.problems) for (const d of p.definitions) {
+    const w = D.workloads[d], tr = tb.insertRow();
+    tr.insertCell().textContent = p.label + (w.label ? ` · ${w.label}` : "");
+    const c = tr.insertCell();
+    const a1 = Object.assign(document.createElement("a"), {href: w.hf.definition, textContent: d, target: "_blank", rel: "noopener"});
+    const a2 = Object.assign(document.createElement("a"), {href: w.hf.workload, textContent: "workload", target: "_blank", rel: "noopener"});
+    c.append(a1, " · ", a2);
+    tr.insertCell().textContent = w.shape;
+    tr.insertCell().textContent = `${w.bound} (${w.intensity >= 10 ? fmtInt(w.intensity) : w.intensity.toFixed(1)} FLOP/B)`;
+    tr.insertCell().textContent = w.reference_latency_ms ? `${w.reference_latency_ms.toFixed(3)} ms` : "–";
+    tr.insertCell().textContent = w.reference_pct != null ? pct(w.reference_pct) : "–";
+  }
+  const note = document.createElement("caption");
+  note.style.cssText = "caption-side:bottom;text-align:left;color:var(--text-3);font-size:12.5px;padding-top:8px";
+  note.textContent = "FLOPs: GEMM 2MNK; attention 4·B·H·S²·d forward (halved for causal), 2.5× for backward. Bytes: every input and output read or written once. The reference latency is the median measured next to each correct kernel. No model passed MHA-Bwd d96, so its reference comes from GPT-5.6 Sol and Gemini 3.1 Pro runs on the same H100 workload; no run produced a correct causal MHA-Bwd d96 kernel, so that reference was never timed.";
+  t.appendChild(note);
+}
+
+function renderData() {
+  const rowsD = D.training_data, f = D.training_filter;
+  const n = rowsD.reduce((a, r) => a + r.records, 0);
+  $("data-lede").textContent = `${n} records from the four training problems: ${f.candidates} verified repairs, of which ` +
+    `${f.dropped} longer than ${fmtInt(f.max_tokens)} tokens (Tinker API's constraint) were dropped. Tokens are counted with the Qwen3.6-27B tokenizer.`;
+  const t = $("data"); t.replaceChildren();
+  const head = ["Problem", "Records", "Context / record", "Reasoning / record", "Fixed kernel / record", "Total tokens"];
+  const hr = t.createTHead().insertRow();
+  for (const h of head) { const e = document.createElement("th"); e.textContent = h; hr.appendChild(e); }
+  const tb = t.createTBody();
+  const line = (sec, label, r) => {
+    const tr = sec.insertRow();
+    [label, String(r.records), fmtInt(r.context / r.records), fmtInt(r.reasoning / r.records),
+     fmtInt(r.kernel / r.records), fmtTok(r.total)].forEach(v => { tr.insertCell().textContent = v; });
+  };
+  for (const r of rowsD) line(tb, r.label, r);
+  const sum = (k) => rowsD.reduce((a, r) => a + r[k], 0);
+  line(t.createTFoot(), "All", {records: n, context: sum("context"), reasoning: sum("reasoning"), kernel: sum("kernel"), total: sum("total")});
+  $("data-note").textContent = `Context is everything the student sees: the system prompt with the Hopper documentation, ` +
+    `the task, its wrong kernel and the feedback. Only the final turn, the teacher's reasoning and fixed kernel ` +
+    `(${fmtTok(sum("target"))} tokens in all), is trained on. Totals include chat-template tokens.`;
+}
+
+function update() {
+  writeHash();
+  renderControls();
+  renderHeat();
+  renderNotes();
+}
+
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => renderHeat());
+
+fetch(DATA_URL).then(r => r.json()).then(json => {
+  D = json;
+  state = readHash();
+  renderWorkloads();
+  renderData();
+  update();
+}).catch(err => { $("heat").innerHTML = `<caption class="empty">Could not load data (${err}).</caption>`; });
+})();
+</script>
+</body>
+</html>
