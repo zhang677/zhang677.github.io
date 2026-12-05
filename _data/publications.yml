@@ -6,7 +6,8 @@ ptxbench2026:
   venue: "NeurIPS 2026 MLForSys Workshop"
   year: 2026
   month: November
-  blog: "https://zhang677.github.io/blog_md/ptxbench.html"
+  code: "https://github.com/zhang677/PTXBench"
+  homepage: /ptxbench/
   pdf: /publications/ptxbench2026.pdf
   authors:
     - genghan
@@ -25,7 +26,8 @@ accelopt2025:
   venue: "MLSys 2026 (acceptance rate: 26.4%); ASPLOS 2026 CoDAIM workshop (Oral); ICLR 2026 MALGAI (Oral) and LLA workshops; ASPLOS 2026 and ISCA 2026 Architecture 2.0 workshops (Oral) "
   year: 2026
   month: May
-  blog: "https://ppl.stanford.edu/accelopt.html"
+  code: "https://github.com/zhang677/AccelOpt"
+  homepage: "https://ppl.stanford.edu/accelopt.html"
   pdf: /publications/accelopt2025.pdf
   authors:
     - genghan

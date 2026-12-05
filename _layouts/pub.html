@@ -55,6 +55,11 @@ tags: publication
     <p><a href="{{ pub.blog }}">Blog URL</a></p>
     {%- endif -%} 
 
+    {% if pub.code %}
+    <h2>Code</h2>
+    <p><a href="{{ pub.code }}">Code URL</a></p>
+    {%- endif -%} 
+
     {% if pub.pdf %}
     <h2>Article</h2>
     <p><a href="{{ pub.pdf }}"><img src="/assets/PDF_icon.svg" width=64 alt= "pdf"></a></p>
