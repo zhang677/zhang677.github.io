@@ -87,11 +87,11 @@ h3 { font-size: 15px; margin: 34px 0 6px; }
 .authors { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 15px; margin: 4px 0 2px; }
 .authors a { color: var(--text); }
 .authors a:hover { color: var(--accent); }
-.logos { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 30px; margin: 12px 0 16px; }
+.logos { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 30px; margin: 12px 0 16px; }
 .logos a { display: inline-flex; line-height: 0; }
 .logos img { height: 24px; width: auto; display: block; }
 .logos img.logo-stanford { height: 21px; }
-.logos img.logo-cmu { height: 20px; }
+.logos img.logo-cmu { height: 22px; margin-bottom: -2.0px; } /* hang the g/y descenders so the baseline lines up */
 .criteria-link { display: inline-block; margin-top: 8px; font-size: 13.5px; }
 .criteria { margin-top: 18px; font-size: 13.5px; scroll-margin-top: 16px; }
 .criteria h4 { font-size: 14px; margin: 0; }
