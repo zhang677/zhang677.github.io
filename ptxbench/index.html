@@ -354,7 +354,6 @@ function stepAt(xs, ys, X) {      // value of a post-step curve at X (null befor
 function renderInfo(series) {
   const wl = W[state.wid], g = wl.gpus[state.gpu], gpu = D.gpus[state.gpu];
   $("wl-title").textContent = `${wl.label} on ${state.gpu}`;
-  const axes = Object.entries(g.axes).map(([k, v]) => `${k}=${v}`).join(", ");
   const bound = g.bound === "compute"
     ? `Compute-bound: ${fmtInt(g.intensity)} FLOP/byte ≥ ${state.gpu} ${g.precision} ridge ${fmtInt(g.ridge)}`
     : `Memory-bound: ${g.intensity.toFixed(g.intensity < 10 ? 1 : 0)} FLOP/byte < ${state.gpu} ${g.precision} ridge ${fmtInt(g.ridge)}`;
@@ -364,7 +363,7 @@ function renderInfo(series) {
   meta.append(code, " · ");
   const a1 = document.createElement("a"); a1.href = g.hf.workload; a1.textContent = "workload"; a1.target = "_blank"; a1.rel = "noopener";
   const a2 = document.createElement("a"); a2.href = g.hf.definition; a2.textContent = "definition"; a2.target = "_blank"; a2.rel = "noopener";
-  meta.append(a1, " · ", a2, ` · ${axes} `);
+  meta.append(a1, " · ", a2, " ");
   const pill = document.createElement("span"); pill.className = "pill"; pill.textContent = bound;
   meta.append(document.createElement("br"), pill);
   $("wl-baseline").textContent =
