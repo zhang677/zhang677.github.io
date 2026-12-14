@@ -220,6 +220,7 @@ cats2024:
   year: 2024
   month: October
   blog: https://scalingintelligence.stanford.edu/blogs/cats/
+  homepage: "https://scalingintelligence.stanford.edu/blogs/cats/"
   pdf: /publications/cats2024.pdf
   authors:
     - donghyun
