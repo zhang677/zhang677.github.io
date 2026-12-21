@@ -19,7 +19,7 @@ ptxbench_page: benchmark
   <section class="controls" aria-label="Filters">
     <div class="row"><div class="row-label">GPU</div><div class="chips" id="f-gpu"></div></div>
     <div class="row"><div class="row-label">LLM</div><div class="chips" id="f-llm"></div></div>
-    <div class="row"><div class="row-label">Workload</div><div class="chips" id="f-workload"></div></div>
+    <div class="row"><div class="row-label">Problem</div><div class="chips" id="f-workload"></div></div>
     <div class="row"><div class="row-label">Language</div><div class="chips" id="f-lang"></div></div>
     <div class="row"><div class="row-label">Instruction qualification</div><div>
       <div class="chips" id="f-rule"></div>
@@ -27,12 +27,8 @@ ptxbench_page: benchmark
     </div></div>
   </section>
 
-  <section class="info" aria-live="polite">
-    <div>
-      <h2 id="wl-title"></h2>
-      <div class="meta" id="wl-meta"></div>
-      <div class="meta" id="wl-baseline"></div>
-    </div>
+  <div class="info">
+    <h2 id="problem-title"></h2>
     <div class="toggles">
       <div class="seg" role="group" aria-label="Y axis">
         <button data-unit="abs">TFLOPS · TB/s</button><button data-unit="pct">% of roofline</button>
@@ -41,13 +37,20 @@ ptxbench_page: benchmark
         <button data-layer="band">95% band</button><button data-layer="traj">Trajectories</button>
       </div>
     </div>
-  </section>
-
-  <div class="legend" id="legend"></div>
-  <div id="chart" role="img" aria-label="Throughput versus normalized tokens"></div>
-  <p class="note-dim" id="dim-note"></p>
-
-  <div class="tablewrap"><table id="table"></table></div>
+  </div>
+  <div id="panels" aria-live="polite"></div>
+  <template id="workload-panel">
+    <section class="workload">
+      <h3 class="wl-title"></h3>
+      <div class="meta wl-meta"></div>
+      <div class="meta wl-baseline"></div>
+      <div class="legend"></div>
+      <div class="chart" role="img"></div>
+      <p class="note-dim"></p>
+      <p class="review" hidden></p>
+      <div class="tablewrap"><table></table></div>
+    </section>
+  </template>
 
   <h3>How to read this</h3>
   <ul class="notes" id="notes"></ul>
@@ -60,8 +63,8 @@ ptxbench_page: benchmark
               <td><i>N</i><sub>{H,Q,I,B}GMMA</sub> &gt; 0</td><td>H100</td></tr>
             <tr data-gpus="B200"><td>Tensor compute</td><td><i>C</i><sub>Gen5</sub></td><td><code>tcgen05.mma</code>, <code>tcgen05.ld</code></td>
               <td>(<i>N</i><sub>UTC{H,Q,I,O}MMA</sub> &gt; 0) ∧ (<i>N</i><sub>LDTM</sub> &gt; 0 ∨ <i>N</i><sub>LDT</sub> &gt; 0)</td><td>B200</td></tr>
-            <tr data-gpus="H100 B200"><td>Data movement</td><td><i>D</i><sub>TMA</sub></td><td><code>cp.async.bulk.tensor</code></td>
-              <td><i>N</i><sub>UTMALDG</sub> &gt; 0 ∨ <i>N</i><sub>UTMASTG</sub> &gt; 0</td><td>H100, B200</td></tr>
+            <tr data-gpus="H100 B200"><td>Data movement</td><td><i>D</i><sub>TMA</sub></td><td><code>cp.async.bulk.tensor</code>, <code>cp.async.bulk</code></td>
+              <td><i>N</i><sub>UTMALDG</sub> &gt; 0 ∨ <i>N</i><sub>UTMASTG</sub> &gt; 0 ∨ <i>N</i><sub>UBLKCP</sub> &gt; 0</td><td>H100, B200</td></tr>
             <tr data-gpus="B200"><td>Data movement</td><td><i>D</i><sub>TMEM</sub></td><td><code>tcgen05.cp</code>, <code>tcgen05.st</code></td>
               <td><i>N</i><sub>UTCCP</sub> &gt; 0 ∨ <i>N</i><sub>STTM</sub> &gt; 0 ∨ <i>N</i><sub>STT</sub> &gt; 0</td><td>B200</td></tr>
             <tr data-gpus="H100 B200"><td>Data movement</td><td><i>D</i><sub>DSMEM</sub></td><td><code>barrier.cluster</code></td>
@@ -70,13 +73,13 @@ ptxbench_page: benchmark
         </table></div>
         <p class="rule" data-gpu="H100">H100: <i>C</i> = <i>C</i><sub>Gen4</sub>, <i>D</i> = <i>D</i><sub>TMA</sub> ∨ <i>D</i><sub>DSMEM</sub>.</p>
         <p class="rule" data-gpu="B200">B200: <i>C</i> = <i>C</i><sub>Gen5</sub>, <i>D</i> = <i>D</i><sub>TMA</sub> ∨ <i>D</i><sub>TMEM</sub> ∨ <i>D</i><sub>DSMEM</sub>.</p>
-        <p>A correct kernel qualifies if <i>C</i> ∨ <i>D</i>. Each correct kernel is replayed on its workload under Nsight Compute,
+        <p>A correct kernel qualifies if <i>C</i> ∨ <i>D</i>. To verify qualification, we replay correct kernels on their workloads under Nsight Compute,
           with an NVTX range around one invocation (warmup outside it). <i>N</i><sub>s</sub> is the thread-level, predicate-enabled
           execution count of SASS instruction family <i>s</i> (<code>thread_inst_executed_true</code>), summed over every kernel launched
           in the range, so an instruction counts only if it actually executes. On B200, tensor compute also needs a readback from
           tensor memory (<code>LDTM</code>/<code>LDT</code>), the only way to use the MMA result. Cache-control and prefetch
           instructions do not count as data movement. Triton kernels are qualified by the same SASS criteria.
-          "Don't care" drops this requirement: any correct kernel with a positive speedup counts.</p>
+          Kernels without a confirmed profile count only under “Don't care”, which includes any correct kernel with a positive speedup.</p>
   </section>
 
 </div>
@@ -87,10 +90,10 @@ ptxbench_page: benchmark
 (() => {
 "use strict";
 const DATA_URL = "/assets/ptxbench/ptxbench_website.json";
-const LLM_SLOT = {"gpt-6-astra": 2, "gpt-5.6-sol": 1, "opus-4.8": 3, "gemini-3.1-pro": 4, "glm-5.2": 5, "qwen3.8-27b": 6};
+const LLM_SLOT = {"gpt-6-astra": 2, "gpt-5.6-sol": 1, "opus-4.8": 3, "gemini-3.1-pro": 4, "glm-5.2": 5, "qwen3.8-27b": 6, "opus-5.5": 7};
 const LANG_DASH = {cuda: "solid", triton: "dash", triton_no_tune: "dot"};
 const LANG_SVG_DASH = {cuda: "", triton: "6 3", triton_no_tune: "1.5 3"};
-const WORKLOAD_GROUPS = [
+const PROBLEM_GROUPS = [
   ["GEMM", ["gemm-bf16", "gemm-fp8"]],
   ["Attention", ["mha-fwd-d128", "mha-fwd-d128-causal", "mha-bwd-d128", "mha-bwd-d128-causal", "mha-fwd-d96", "mha-bwd-d96"]],
   ["Other", ["conv2d", "rmsnorm"]],
@@ -114,7 +117,7 @@ function readHash() {
   const s = defaults();
   const p = new URLSearchParams(location.hash.slice(1));
   if (D.gpus[p.get("gpu")]) s.gpu = p.get("gpu");
-  if (W[p.get("w")]) s.wid = p.get("w");
+  if (W[p.get("w")]) s.wid = W[p.get("w")].problem || p.get("w");
   if (p.has("llm")) s.llms = new Set(p.get("llm").split(",").filter(x => LLM_SLOT[x]));
   if (p.has("lang")) s.langs = new Set(p.get("lang").split(",").filter(x => LANG_DASH[x]));
   if (p.get("q") === "U") s.rule = "U";
@@ -131,8 +134,10 @@ function writeHash() {
 
 const cellKey = (gpu, wid, llm, lang) => `${gpu}|${wid}|${llm}|${lang}`;
 const has = (gpu, wid, llm, lang) => !!D.cells[cellKey(gpu, wid, llm, lang)];
-const availLLM = (llm) => D.languages.some(l => has(state.gpu, state.wid, llm, l.id));
-const availLang = (lang) => D.llms.some(l => has(state.gpu, state.wid, l.id, lang));
+// The original workload ID doubles as the problem ID for old links and snapshots.
+const workloads = () => D.workloads.filter(w => (w.problem || w.id) === state.wid && w.gpus[state.gpu]);
+const availLLM = llm => workloads().some(w => D.languages.some(l => has(state.gpu, w.id, llm, l.id)));
+const availLang = lang => workloads().some(w => D.llms.some(l => has(state.gpu, w.id, l.id, lang)));
 
 function chip(label, pressed, disabled, onclick, prefix) {
   const b = document.createElement("button");
@@ -164,12 +169,12 @@ function renderControls() {
   for (const m of D.llms) {
     const avail = availLLM(m.id);
     const b = chip(m.label, state.llms.has(m.id) && avail, !avail, () => { toggleSet(state.llms, m.id); update(); }, swatchDot(m.id));
-    if (!avail) b.title = `No ${m.label} runs for this GPU and workload`;
+    if (!avail) b.title = `No ${m.label} runs for this GPU and problem`;
     l.appendChild(b);
   }
 
   const w = $("f-workload"); w.replaceChildren();
-  for (const [group, ids] of WORKLOAD_GROUPS) {
+  for (const [group, ids] of PROBLEM_GROUPS) {
     const gl = document.createElement("span"); gl.className = "group-label"; gl.textContent = group; w.appendChild(gl);
     for (const id of ids) w.appendChild(chip(W[id].label, state.wid === id, false, () => { state.wid = id; update(); }));
   }
@@ -178,7 +183,7 @@ function renderControls() {
   for (const x of D.languages) {
     const avail = availLang(x.id);
     const b = chip(x.label, state.langs.has(x.id) && avail, !avail, () => { toggleSet(state.langs, x.id); update(); }, swatchDash(x.id));
-    if (!avail) b.title = `No ${x.label} runs for this GPU and workload`;
+    if (!avail) b.title = `No ${x.label} runs for this GPU and problem`;
     la.appendChild(b);
   }
 
@@ -189,11 +194,11 @@ function renderControls() {
   document.querySelectorAll("[data-layer]").forEach(b => b.setAttribute("aria-pressed", !!state[b.dataset.layer]));
 }
 
-function visibleSeries() {
+function visibleSeries(wl) {
   const out = [];
   for (const m of D.llms) for (const x of D.languages) {
     if (!state.llms.has(m.id) || !state.langs.has(x.id)) continue;
-    const c = D.cells[cellKey(state.gpu, state.wid, m.id, x.id)];
+    const c = D.cells[cellKey(state.gpu, wl.id, m.id, x.id)];
     if (c) out.push({llm: m, lang: x, cell: c});
   }
   return out;
@@ -206,29 +211,38 @@ function stepAt(xs, ys, X) {      // value of a post-step curve at X (null befor
   return ys[lo];
 }
 
-function renderInfo(series) {
-  const wl = W[state.wid], g = wl.gpus[state.gpu], gpu = D.gpus[state.gpu];
-  $("wl-title").textContent = `${wl.label} on ${state.gpu}`;
+function renderInfo(panel, wl) {
+  const g = wl.gpus[state.gpu], gpu = D.gpus[state.gpu];
+  const title = wl.variant || "";
+  panel.querySelector(".wl-title").hidden = !wl.variant && workloads().length === 1;
+  panel.querySelector(".wl-title").textContent = title;
+  panel.querySelector(".chart").setAttribute("aria-label", `${wl.label}${title ? " · " + title : ""} on ${state.gpu}, throughput versus normalized tokens`);
   const bound = g.bound === "compute"
     ? `Compute-bound: ${fmtInt(g.intensity)} FLOP/byte ≥ ${state.gpu} ${g.precision} ridge ${fmtInt(g.ridge)}`
     : `Memory-bound: ${g.intensity.toFixed(g.intensity < 10 ? 1 : 0)} FLOP/byte < ${state.gpu} ${g.precision} ridge ${fmtInt(g.ridge)}`;
-  $("wl-meta").innerHTML = "";
-  const meta = $("wl-meta");
+  const meta = panel.querySelector(".wl-meta");
+  meta.replaceChildren();
   const code = document.createElement("code"); code.textContent = g.definition;
   meta.append(code, " · ");
   const a1 = document.createElement("a"); a1.href = g.hf.workload; a1.textContent = "workload"; a1.target = "_blank"; a1.rel = "noopener";
   const a2 = document.createElement("a"); a2.href = g.hf.definition; a2.textContent = "definition"; a2.target = "_blank"; a2.rel = "noopener";
-  meta.append(a1, " · ", a2, " ");
+  meta.append(a1, " · ", a2);
+  if (g.workload_uuid) {
+    const uuid = document.createElement("code");
+    uuid.textContent = g.workload_uuid.slice(0, 8);
+    uuid.title = g.workload_uuid;
+    meta.append(" · ", uuid);
+  }
   const pill = document.createElement("span"); pill.className = "pill"; pill.textContent = bound;
   meta.append(document.createElement("br"), pill);
-  $("wl-baseline").textContent =
+  panel.querySelector(".wl-baseline").textContent =
     `Baseline ${g.baseline.library}: ${g.baseline.reference_latency_ms.toFixed(3)} ms = ${fmt(g.baseline.tflops)} TFLOPS, ` +
     `${fmt(g.baseline.tbps)} TB/s (${(100 * g.baseline.tflops / g.roofline_tflops).toFixed(0)}% of roofline). ` +
     `${gpu.label} peak: ${fmtInt(gpu.tflops[g.precision])} ${g.precision} TFLOPS, ${gpu.tbps} TB/s.`;
 }
 
-function renderLegend(series) {
-  const el = $("legend"); el.replaceChildren();
+function renderLegend(panel, series) {
+  const el = panel.querySelector(".legend"); el.replaceChildren();
   for (const s of series) {
     const span = document.createElement("span");
     const sw = swatchDash(s.lang.id); sw.style.color = `var(--s${LLM_SLOT[s.llm.id]})`;
@@ -244,16 +258,16 @@ function renderLegend(series) {
   }
 }
 
-function renderChart(series) {
-  const el = $("chart");
-  const wl = W[state.wid], g = wl.gpus[state.gpu], gpu = D.gpus[state.gpu];
+function renderChart(panel, wl, series) {
+  const el = panel.querySelector(".chart");
+  const g = wl.gpus[state.gpu], gpu = D.gpus[state.gpu];
   if (!series.length) {
     Plotly.purge(el);
-    el.innerHTML = `<div class="empty">No runs for this selection. Pick an LLM or language that is not greyed out.</div>`;
-    $("dim-note").textContent = "";
+    el.innerHTML = `<div class="empty">No runs for this selection. Try another model or language for this workload.</div>`;
+    panel.querySelector(".note-dim").textContent = "";
     return;
   }
-  if (el.querySelector(".empty")) el.innerHTML = "";
+  if (el.querySelector(".empty")) el.replaceChildren();
   const text = css("--text"), text2 = css("--text-2"), grid = css("--grid"), ref = css("--ref"), bg = css("--bg");
   const pct = state.unit === "pct";
   const isDark = bg.toLowerCase() !== "#ffffff";
@@ -325,16 +339,18 @@ function renderChart(series) {
                                text: `${label} is not the limiting resource for this workload`, font: {size: 11, color: text2}});
   }
 
+  const ticks = el.clientWidth < 400 ? TICKS.filter((_, i) => i % 2 === 0) : TICKS;
   const axisCommon = {gridcolor: grid, zerolinecolor: grid, linecolor: grid, tickfont: {size: 11.5, color: text2}};
   const axTitle = (t) => ({text: t, font: {size: 12.5, color: text2}});
   const layout = {
+    height: el.clientHeight,
     paper_bgcolor: bg, plot_bgcolor: bg, font: {family: getComputedStyle(document.body).fontFamily, color: text},
     margin: {l: 64, r: 16, t: 26, b: 52}, hovermode: "x unified", showlegend: false,
     hoverlabel: {bgcolor: css("--surface"), bordercolor: css("--border"), font: {color: text, size: 12}},
     shapes, annotations,
     xaxis: Object.assign({}, axisCommon, {type: "log", range: [Math.log10(xmin * 0.85), Math.log10(xmax * 1.08)],
       title: axTitle(narrow ? "Normalized tokens (0.125·input + output)" : "Normalized tokens per trajectory: 0.125 × input + output (log scale)"),
-      tickvals: TICKS, ticktext: TICKS.map(fmtTok), minor: {ticks: "", showgrid: false},
+      tickvals: ticks, ticktext: ticks.map(fmtTok), minor: {ticks: "", showgrid: false},
       anchor: pct ? "y" : "y2", showspikes: true, spikemode: "across", spikethickness: 1, spikecolor: text2, spikedash: "solid"}),
   };
   if (pct) {
@@ -345,7 +361,7 @@ function renderChart(series) {
   }
   Plotly.react(el, traces, layout, {displaylogo: false, responsive: true,
     modeBarButtonsToRemove: ["select2d", "lasso2d", "autoScale2d", "toggleSpikelines"]});
-  $("dim-note").textContent = pct
+  panel.querySelector(".note-dim").textContent = pct
     ? "% of roofline = achieved FLOP/s ÷ min(peak FLOP/s, arithmetic intensity × peak bandwidth); it is the same number whether computed from FLOPs or bytes."
     : `${g.bound === "compute" ? "TB/s" : "TFLOPS"} is drawn faint because ${wl.label} is ${g.bound}-bound on ${state.gpu}.`;
 }
@@ -355,36 +371,37 @@ function hexA(hex, a) {
   return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
 }
 
-function renderTable(series) {
-  const t = $("table"); t.replaceChildren();
+function renderTable(panel, wl, series) {
+  const t = panel.querySelector("table"); t.replaceChildren();
   if (!series.length) return;
-  const g = W[state.wid].gpus[state.gpu];
+  const g = wl.gpus[state.gpu];
   const bu = g.bound === "compute" ? "TFLOPS" : "TB/s", bf = g.bound === "compute" ? g.baseline.tflops : g.baseline.tbps;
-  const head = ["LLM", "Language", "Trajectories", "Final median TFLOPS", "TB/s", "% of roofline", `95% band (${bu})`,
-                "Speedup vs library", "Tokens used"];
+  const head = ["LLM", "Language", "Speedup vs library (min–max)", "Trajectories", "Final median TFLOPS", "TB/s",
+                "% of roofline", `95% band (${bu})`, "Tokens used"];
   const thead = t.createTHead().insertRow();
   for (const h of head) { const th = document.createElement("th"); th.textContent = h; thead.appendChild(th); }
   const tb = t.createTBody();
   for (const s of series) {
     const c = s.cell.curves, r = c[state.rule], n = r.median.length - 1, sp = r.median[n], ps = s.cell.speedup[state.rule];
     const row = tb.insertRow();
-    const cells = [s.llm.label, s.lang.label, `${s.cell.n_trajectories} · ${s.cell.harness}`,
+    const cells = [s.llm.label, s.lang.label, `${ps.median.toFixed(2)}× (${ps.min.toFixed(2)}–${ps.max.toFixed(2)})`,
+      `${s.cell.n_trajectories} · ${s.cell.harness}`,
       fmt(sp * g.baseline.tflops), fmt(sp * g.baseline.tbps), (100 * sp * g.baseline.tflops / g.roofline_tflops).toFixed(1) + "%",
-      `${fmt(r.low[n] * bf)}–${fmt(r.high[n] * bf)}`, `${ps.median.toFixed(2)}× (${ps.low.toFixed(2)}–${ps.high.toFixed(2)})`,
+      `${fmt(r.low[n] * bf)}–${fmt(r.high[n] * bf)}`,
       fmtTok(c.max_cost)];
     cells.forEach((v, i) => { const td = row.insertCell(); td.textContent = v;
       if (i === 0) td.prepend(Object.assign(swatchDot(s.llm.id), {style: `background:var(--s${LLM_SLOT[s.llm.id]});display:inline-block;margin-right:7px`})); });
   }
 }
 
-function renderNotes(series) {
-  const wl = W[state.wid], g = wl.gpus[state.gpu];
+function renderNotes() {
   const items = [
+    `<b>Workloads.</b> When a problem has two sets of inputs, each chart uses its own library baseline. Compare models within the same chart.`,
     `<b>X axis.</b> Cumulative tokens per trajectory, weighting input (prompt, cache-inclusive, every model request) by 0.125 and counting every generated token, reasoning included. Each kernel sits at the tokens spent up to the response that produced it.`,
-    `<b>Y axis.</b> For each trajectory, the best qualifying kernel so far; the line is the median over trajectories, and trajectories without a qualifying kernel count as 0. ${D.throughput_basis === "latency"
-      ? `Throughput = FLOPs (or bytes) ÷ the kernel's own measured latency, so "best" means lowest latency. The library baseline line uses the median of its ${g.baseline.samples} measured latencies here. "Speedup vs library" in the table is the paper's metric: the reference latency measured next to each kernel over the kernel's latency, which cancels differences between machines.`
-      : `Throughput = speedup × baseline throughput, where speedup is the reference library's latency over the kernel's latency on the same shape, measured together, and the baseline uses the median reference latency (${g.baseline.samples} measurements here).`} The band is a 95% bootstrap interval over whole trajectories (10,000 resamples, prompt variants held fixed).`,
-    `<b>Harness.</b> ${D.harness.multiturn} GDN/KDA runs use a different setup: ${D.harness.codex}`,
+    `<b>Y axis.</b> The line shows the median of each trajectory’s best qualifying result so far. A trajectory counts as zero until a kernel qualifies. ${D.throughput_basis === "latency"
+      ? `Throughput = FLOPs (or bytes) ÷ the kernel's own measured latency, so "best" means lowest latency. The library baseline line uses the median measured reference latency for this GPU and workload. "Speedup vs library" in the table is the paper's metric: the reference latency measured next to each kernel over the kernel's latency, which cancels differences between machines.`
+      : `Throughput = speedup × baseline throughput, where speedup is the reference library's latency over the kernel's latency on the same shape, measured together, and the baseline uses the median reference latency for this GPU and workload.`} The speedup column shows the median across trajectories, with the minimum and maximum in parentheses. The 95% band uses 10,000 bootstrap resamples of whole trajectories.`,
+    `<b>Harness.</b> ${D.harness.multiturn} ${D.harness.codex} ${D.harness.claude || ""}`,
     `<b>FLOPs and bytes.</b> GEMM 2MNK; attention 4·B·H·S²·d forward (halved for causal), 2.5× that for backward; Conv2D 2·N·H·W·C²·k²; RMSNorm 4 per element. ${D.fla_note} Bytes are each input and output tensor read or written once. Peaks are dense tensor-core spec-sheet numbers.`,
     `Triton (no autotune) forbids <code>@triton.autotune</code> and similar configuration search, enforced by source checks.`,
   ];
@@ -394,17 +411,51 @@ function renderNotes(series) {
 function update() {
   writeHash();
   renderControls();
-  const series = visibleSeries();
-  renderInfo(series);
-  renderLegend(series);
-  renderChart(series);
-  renderTable(series);
-  renderNotes(series);
+  const list = workloads();
+  $("problem-title").textContent = `${W[state.wid].label} on ${state.gpu} · ${list.length} workload${list.length === 1 ? "" : "s"}`;
+  const panels = $("panels");
+  panels.dataset.unit = state.unit;
+  for (const panel of [...panels.children]) {
+    if (!list.some(w => w.id === panel.dataset.id)) {
+      Plotly.purge(panel.querySelector(".chart"));
+      panel.remove();
+    }
+  }
+  for (const wl of list) {
+    if (![...panels.children].some(p => p.dataset.id === wl.id)) {
+      const panel = $("workload-panel").content.firstElementChild.cloneNode(true);
+      panel.dataset.id = wl.id;
+      panels.append(panel);
+    }
+  }
+  // Size plots only after all columns have their final widths.
+  for (const panel of panels.children) {
+    const wl = W[panel.dataset.id];
+    const series = visibleSeries(wl);
+    renderInfo(panel, wl);
+    renderLegend(panel, series);
+    renderChart(panel, wl, series);
+    renderTable(panel, wl, series);
+    const messages = [];
+    for (const {cell, llm, lang} of series) {
+      const review = cell.review;
+      if (review?.unknown && state.rule === "Q") {
+        const count = review.unknown;
+        messages.push(`${llm.label} · ${lang.label} — ${count} correct submission${count === 1 ? " lacks a runtime SASS profile" : "s lack runtime SASS profiles"}. Select “Don't care” to include ${count === 1 ? "it" : "them"}.`);
+      }
+    }
+    const note = panel.querySelector(".review");
+    note.hidden = !messages.length;
+    note.textContent = messages.join(" ");
+  }
+  renderNotes();
 }
 
 document.querySelectorAll("[data-unit]").forEach(b => b.addEventListener("click", () => { state.unit = b.dataset.unit; update(); }));
 document.querySelectorAll("[data-layer]").forEach(b => b.addEventListener("click", () => { state[b.dataset.layer] = !state[b.dataset.layer]; update(); }));
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => update());
+for (const query of ["(prefers-color-scheme: dark)", "(max-width: 720px)"]) {
+  matchMedia(query).addEventListener("change", () => { if (state) update(); });
+}
 document.querySelector(".criteria-link").addEventListener("click", (e) => {   // keep the filter state in the URL hash
   e.preventDefault(); $("criteria").scrollIntoView({behavior: "smooth", block: "start"});
 });
@@ -416,7 +467,7 @@ fetch(DATA_URL).then(r => r.json()).then(json => {
   const toCriteria = location.hash === "#criteria";   // linked from the Data recipes page
   update();
   if (toCriteria) requestAnimationFrame(() => $("criteria").scrollIntoView({block: "start"}));
-}).catch(err => { $("chart").innerHTML = `<div class="empty">Could not load data (${err}).</div>`; });
+}).catch(err => { $("panels").textContent = `Could not load data (${err}).`; });
 })();
 </script>
 </body>
