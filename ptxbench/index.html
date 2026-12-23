@@ -127,8 +127,11 @@ function readHash() {
   return s;
 }
 function writeHash() {
-  const p = new URLSearchParams({gpu: state.gpu, w: state.wid, llm: [...state.llms].join(","),
-    lang: [...state.langs].join(","), q: state.rule, y: state.unit, band: state.band ? 1 : 0, traj: state.traj ? 1 : 0});
+  const p = new URLSearchParams({gpu: state.gpu, w: state.wid, q: state.rule, y: state.unit,
+    band: state.band ? 1 : 0, traj: state.traj ? 1 : 0});
+  // Leave out full selections so saved links also select models and languages added later.
+  if (D.llms.some(m => !state.llms.has(m.id))) p.set("llm", [...state.llms].join(","));
+  if (D.languages.some(l => !state.langs.has(l.id))) p.set("lang", [...state.langs].join(","));
   history.replaceState(null, "", "#" + p.toString());
 }
 
