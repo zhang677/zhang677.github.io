@@ -90,9 +90,9 @@ ptxbench_page: benchmark
 (() => {
 "use strict";
 const DATA_URL = "/assets/ptxbench/ptxbench_website.json";
-const LLM_SLOT = {"gpt-6-astra": 2, "gpt-5.6-sol": 1, "opus-4.8": 3, "gemini-3.1-pro": 4, "glm-5.2": 5, "qwen3.8-27b": 6, "opus-5.5": 7};
-const LANG_DASH = {cuda: "solid", triton: "dash", triton_no_tune: "dot"};
-const LANG_SVG_DASH = {cuda: "", triton: "6 3", triton_no_tune: "1.5 3"};
+const LLM_SLOT = {"gpt-6-astra": 2, "gpt-5.6-sol": 1, "opus-4.8": 3, "gemini-3.1-pro": 4, "glm-5.2": 5, "qwen3.8-27b": 6, "opus-5.5": 7, "gpt-6.3-astra": 8};
+const LANG_DASH = {cuda: "solid", triton: "dash", triton_no_tune: "dot", cutedsl: "dashdot"};
+const LANG_SVG_DASH = {cuda: "", triton: "6 3", triton_no_tune: "1.5 3", cutedsl: "7 2 1.5 2"};
 const PROBLEM_GROUPS = [
   ["GEMM", ["gemm-bf16", "gemm-fp8"]],
   ["Attention", ["mha-fwd-d128", "mha-fwd-d128-causal", "mha-bwd-d128", "mha-bwd-d128-causal", "mha-fwd-d96", "mha-bwd-d96"]],
