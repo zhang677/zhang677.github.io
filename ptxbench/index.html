@@ -136,7 +136,9 @@ function writeHash() {
 }
 
 const cellKey = (gpu, wid, llm, lang) => `${gpu}|${wid}|${llm}|${lang}`;
-const has = (gpu, wid, llm, lang) => !!D.cells[cellKey(gpu, wid, llm, lang)];
+// A cell whose runtime SASS profiles are pending has no qualified curve yet.
+const pending = c => state.rule === "Q" && c?.sass === "pending";
+const has = (gpu, wid, llm, lang) => { const c = D.cells[cellKey(gpu, wid, llm, lang)]; return !!c && !pending(c); };
 // The original workload ID doubles as the problem ID for old links and snapshots.
 const workloads = () => D.workloads.filter(w => (w.problem || w.id) === state.wid && w.gpus[state.gpu]);
 const availLLM = llm => workloads().some(w => D.languages.some(l => has(state.gpu, w.id, llm, l.id)));
@@ -202,7 +204,7 @@ function visibleSeries(wl) {
   for (const m of D.llms) for (const x of D.languages) {
     if (!state.llms.has(m.id) || !state.langs.has(x.id)) continue;
     const c = D.cells[cellKey(state.gpu, wl.id, m.id, x.id)];
-    if (c) out.push({llm: m, lang: x, cell: c});
+    if (c && !pending(c)) out.push({llm: m, lang: x, cell: c});
   }
   return out;
 }
