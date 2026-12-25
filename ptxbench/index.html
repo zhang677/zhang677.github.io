@@ -112,7 +112,7 @@ const fmtInt = (v) => Math.round(v).toLocaleString("en-US");
 
 function defaults() {
   return {gpu: "H100", llms: new Set(D.llms.map(l => l.id)), wid: "gemm-bf16",
-          langs: new Set(D.languages.map(l => l.id)), rule: "Q", unit: "abs", band: true, traj: false};
+          langs: new Set(D.languages.map(l => l.id)), rule: "U", unit: "abs", band: true, traj: false};
 }
 function readHash() {
   const s = defaults();
@@ -121,7 +121,7 @@ function readHash() {
   if (W[p.get("w")]) s.wid = W[p.get("w")].problem || p.get("w");
   if (p.has("llm")) s.llms = new Set(p.get("llm").split(",").filter(x => LLM_SLOT[x]));
   if (p.has("lang")) s.langs = new Set(p.get("lang").split(",").filter(x => LANG_DASH[x]));
-  if (p.get("q") === "U") s.rule = "U";
+  if (RULE_LABEL[p.get("q")]) s.rule = p.get("q");
   if (p.get("y") === "pct") s.unit = "pct";
   if (p.get("band") === "0") s.band = false;
   if (p.get("traj") === "1") s.traj = true;
