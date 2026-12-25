@@ -1,12 +1,15 @@
 {
   "generated": "2026-12-25",
   "x_axis": {"label": "Normalized tokens (0.125 x input + output, cumulative per trajectory)", "prefill_weight": 0.125},
-  "qualification": {"Q": "Specialized compute or data instruction executes at runtime", "U": "Don't care (any correct kernel)"},
+  "qualification": {
+    "Q": "Instruction-qualified (a specialized compute or data instruction executes at runtime)",
+    "U": "Correct (any correct kernel)"
+  },
   "harness": {
-    "multiturn": "Multiturn: the model gets compiler, correctness and performance feedback after each kernel; 8 kernels per trajectory",
-    "codex": "Codex CLI submitting kernels to the profiler; first 8 submitted kernels per trajectory; no web access",
-    "claude": "Claude Code submitting kernels to the profiler; first 8 submitted kernels per trajectory; no web access.",
-    "antigravity": "Antigravity CLI submitting kernels to the profiler; first 8 submitted kernels per trajectory; no web access. A run that hit the output token limit before its first submission counts as zero."
+    "multiturn": "Multiturn: the model submits one kernel per turn for up to 8 turns",
+    "codex": "Codex CLI submitting kernels to the profiler at most 8 times; no web access",
+    "claude": "Claude Code submitting kernels to the profiler at most 8 times; no web access.",
+    "antigravity": "Antigravity CLI submitting kernels to the profiler at most 8 times; no web access."
   },
   "throughput_basis": "speedup",
   "gpus": {

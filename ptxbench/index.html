@@ -21,7 +21,7 @@ ptxbench_page: benchmark
     <div class="row"><div class="row-label">LLM</div><div class="chips" id="f-llm"></div></div>
     <div class="row"><div class="row-label">Problem</div><div class="chips" id="f-workload"></div></div>
     <div class="row"><div class="row-label">Language</div><div class="chips" id="f-lang"></div></div>
-    <div class="row"><div class="row-label">Instruction qualification</div><div>
+    <div class="row"><div class="row-label">Criterion</div><div>
       <div class="chips" id="f-rule"></div>
       <a class="criteria-link" href="#criteria">Which instructions count?</a>
     </div></div>
@@ -73,13 +73,13 @@ ptxbench_page: benchmark
         </table></div>
         <p class="rule" data-gpu="H100">H100: <i>C</i> = <i>C</i><sub>Gen4</sub>, <i>D</i> = <i>D</i><sub>TMA</sub> ∨ <i>D</i><sub>DSMEM</sub>.</p>
         <p class="rule" data-gpu="B200">B200: <i>C</i> = <i>C</i><sub>Gen5</sub>, <i>D</i> = <i>D</i><sub>TMA</sub> ∨ <i>D</i><sub>TMEM</sub> ∨ <i>D</i><sub>DSMEM</sub>.</p>
-        <p>A correct kernel qualifies if <i>C</i> ∨ <i>D</i>. To verify qualification, we replay correct kernels on their workloads under Nsight Compute,
+        <p>A correct kernel is <b>instruction-qualified</b> if it executes a specialized compute or data instruction (<i>C</i> ∨ <i>D</i>). To verify qualification, we replay correct kernels on their workloads under Nsight Compute,
           with an NVTX range around one invocation (warmup outside it). <i>N</i><sub>s</sub> is the thread-level, predicate-enabled
           execution count of SASS instruction family <i>s</i> (<code>thread_inst_executed_true</code>), summed over every kernel launched
           in the range, so an instruction counts only if it actually executes. On B200, tensor compute also needs a readback from
           tensor memory (<code>LDTM</code>/<code>LDT</code>), the only way to use the MMA result. Cache-control and prefetch
           instructions do not count as data movement. Triton kernels are qualified by the same SASS criteria.
-          Kernels without a confirmed profile count only under “Don't care”, which includes any correct kernel with a positive speedup.</p>
+          Kernels without a confirmed profile count only under “Correct”, which includes any correct kernel with a positive speedup.</p>
   </section>
 
 </div>
@@ -101,7 +101,7 @@ const PROBLEM_GROUPS = [
   ["Linear attention", ["gdn-prefill", "gdn-bwd", "kda-prefill", "kda-bwd"]],
 ];
 const TICKS = [1e3, 3e3, 1e4, 3e4, 1e5, 3e5, 1e6, 3e6];
-const RULE_LABEL = {Q: "Specialized compute or data", U: "Don't care"};
+const RULE_LABEL = {Q: "Instruction-qualified", U: "Correct"};
 
 let D, W = {}, state;
 const $ = (id) => document.getElementById(id);
@@ -448,7 +448,7 @@ function update() {
       const review = cell.review;
       if (review?.unknown && state.rule === "Q") {
         const count = review.unknown;
-        messages.push(`${llm.label} · ${lang.label} — ${count} correct submission${count === 1 ? " lacks a runtime SASS profile" : "s lack runtime SASS profiles"}. Select “Don't care” to include ${count === 1 ? "it" : "them"}.`);
+        messages.push(`${llm.label} · ${lang.label} — ${count} correct submission${count === 1 ? " lacks a runtime SASS profile" : "s lack runtime SASS profiles"}. Select “Correct” to include ${count === 1 ? "it" : "them"}.`);
       }
     }
     const note = panel.querySelector(".review");

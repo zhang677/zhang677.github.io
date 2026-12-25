@@ -108,7 +108,7 @@ details .tablewrap { margin-top: 8px; }
     <div class="controls" aria-label="Filters">
       <div class="row"><div class="row-label">GPU</div><div class="chips" id="f-gpu"></div></div>
       <div class="row"><div class="row-label">Metric</div><div class="chips" id="f-metric"></div></div>
-      <div class="row"><div class="row-label">Instruction qualification</div><div>
+      <div class="row"><div class="row-label">Criterion</div><div>
         <div class="chips" id="f-rule"></div>
         <a class="criteria-link" href="/ptxbench/#criteria">Which instructions count?</a>
       </div></div>
@@ -155,7 +155,7 @@ details .tablewrap { margin-top: 8px; }
 "use strict";
 const DATA_URL = "/assets/ptxbench/data_recipes.json";
 const METRICS = {rate: "Correctness rate", perf: "Best performance"};
-const RULES = {Q: "Specialized compute or data", U: "Don't care"};
+const RULES = {Q: "Instruction-qualified", U: "Correct"};
 const LANGS = {triton: "Triton", cuda: "CUDA-PTX"};
 const SCALE_MAX = 50;            // % at which a cell reaches full color (both metrics)
 const MODEL_NOTE = {base: "before SFT"};
@@ -327,10 +327,10 @@ function renderNotes() {
   if (state.lang === "cuda") {
     const same = D.models.cuda.every(m => columns().every(p => { const c = D.cells[`cuda|${m.id}|${p.id}`];
       return !c || (c.Q.n_correct === c.U.n_correct && c.Q.best_pct === c.U.best_pct); }));
-    items.push(q ? `<b>Instructions.</b> ${same ? `Every correct CUDA-PTX kernel here executes a specialized instruction, so this view matches "Don't care".` : `Correct kernels that do not execute a specialized instruction are left out.`} Before SFT, Qwen3.6-27B writes no correct CUDA-PTX kernel on these problems.`
+    items.push(q ? `<b>Instructions.</b> ${same ? `Every correct CUDA-PTX kernel here executes a specialized instruction, so this view matches "Correct".` : `Correct kernels that do not execute a specialized instruction are left out.`} Before SFT, Qwen3.6-27B writes no correct CUDA-PTX kernel on these problems.`
                  : `<b>Seeds.</b> The three Fixit runs differ only in the order the 158 records are shuffled during training.`);
   } else {
-    items.push(`<b>Triton.</b> The paper's cross-language transfer study evaluated Fixit (seed 0) and the base model writing Triton for GEMM and the four training problems. These kernels were not profiled for instruction execution, so only "Don't care" is available. Fixit was trained on CUDA-PTX only.`);
+    items.push(`<b>Triton.</b> The paper's cross-language transfer study evaluated Fixit (seed 0) and the base model writing Triton for GEMM and the four training problems. These kernels were not profiled for instruction execution, so only "Correct" is available. Fixit was trained on CUDA-PTX only.`);
   }
   $("heat-notes").innerHTML = items.map(x => `<p class="note-dim">${x}</p>`).join("");
 }
