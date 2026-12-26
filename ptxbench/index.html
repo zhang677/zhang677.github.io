@@ -13,8 +13,12 @@ ptxbench_page: index
 <link rel="stylesheet" href="/assets/ptxbench/ptxbench.css">
 <style>
 .scores { width: auto; min-width: min(100%, 420px); font-size: 15px; }
-.scores th:nth-child(2), .scores td:nth-child(2) { text-align: right; }
-.scores td:nth-child(2) { font-weight: 600; }
+.scores th, .scores td { text-align: left; }
+.scores th:last-child, .scores td:last-child { text-align: right; }
+.scores td:last-child { font-weight: 600; }
+.scores td:first-child { color: var(--text-2); }
+.company { display: inline-block; vertical-align: -4px; width: 20px; height: 20px; margin-right: 10px; background: var(--text); mask: var(--logo) center / contain no-repeat; }
+.company.color { background: var(--logo) center / contain no-repeat; mask: none; }
 </style>
 </head>
 <body data-page="index">
@@ -28,7 +32,7 @@ ptxbench_page: index
 
   <div class="info"><h2 id="title"></h2></div>
   <div class="tablewrap" aria-live="polite"><table class="scores">
-    <thead><tr><th>LLM</th><th>Score</th></tr></thead>
+    <thead><tr><th>Rank</th><th>LLM</th><th>Score</th></tr></thead>
     <tbody id="scores"></tbody>
   </table></div>
 
@@ -43,6 +47,9 @@ ptxbench_page: index
 "use strict";
 const DATA_URL = "/assets/ptxbench/kernel_index.json";   // written by collect_results_for_website/kernel_index.py
 const OVERALL = "Overall";
+// Model ID prefix -> company and its logo in /assets/ptxbench/logos/, drawn in the text color unless marked "color" (from @lobehub/icons-static-svg, MIT).
+const COMPANY = {gpt: ["OpenAI", "openai"], opus: ["Anthropic", "anthropic"], gemini: ["Google", "google"],
+                 glm: ["Z.ai", "zai"], qwen: ["Qwen (Alibaba)", "qwen", "color"]};
 
 let D, state;
 const $ = (id) => document.getElementById(id);
@@ -51,6 +58,15 @@ function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   return {coverage: D.coverage.find(c => c.id === p.get("coverage")) || D.coverage[0],
           gpu: D.gpus.includes(p.get("gpu")) ? p.get("gpu") : OVERALL};
+}
+
+function companyIcon(m) {
+  const [name, logo, color] = COMPANY[m.id.match(/^[a-z]+/)[0]];
+  const icon = document.createElement("span");
+  icon.className = color ? "company color" : "company"; icon.title = name;
+  icon.setAttribute("role", "img"); icon.setAttribute("aria-label", name);
+  icon.style.setProperty("--logo", `url("/assets/ptxbench/logos/${logo}.svg")`);
+  return icon;
 }
 
 function chips(id, options, current, pick) {
@@ -81,11 +97,13 @@ function update() {
   const score = (m) => m.index[state.coverage.id][state.gpu];
   const body = $("scores");
   body.replaceChildren();
-  for (const m of D.models.filter(m => m.index[state.coverage.id]).sort((a, b) => score(b) - score(a))) {
+  const ranked = D.models.filter(m => m.index[state.coverage.id]).sort((a, b) => score(b) - score(a));
+  ranked.forEach((m, i) => {
     const row = body.insertRow();
-    row.insertCell().textContent = m.label;
+    row.insertCell().textContent = i + 1;
+    row.insertCell().append(companyIcon(m), m.label);
     row.insertCell().textContent = score(m).toFixed(1);
-  }
+  });
 }
 
 fetch(DATA_URL).then(r => r.json()).then(json => {
