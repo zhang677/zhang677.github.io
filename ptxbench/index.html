@@ -50,6 +50,7 @@ const OVERALL = "Overall";
 
 let D, state;
 const $ = (id) => document.getElementById(id);
+
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   return {coverage: D.coverage.find(c => c.id === p.get("coverage")) || D.coverage[0],
@@ -78,7 +79,7 @@ function renderNotes() {
 
 function update() {
   history.replaceState(null, "", "#" + new URLSearchParams({coverage: state.coverage.id, gpu: state.gpu}));
-  chips("f-coverage", D.coverage.map(c => [c, `${c.label} (${c.problems.length} problems)`]), state.coverage, c => { state.coverage = c; });
+  chips("f-coverage", D.coverage.map(c => [c, c.label]), state.coverage, c => { state.coverage = c; });
   chips("f-gpu", [OVERALL, ...D.gpus].map(g => [g, g]), state.gpu, g => { state.gpu = g; });
   $("title").textContent = `GPU Kernel Index · ${state.coverage.label} · ${state.gpu}`;
   $("lede").textContent = `How close each model’s CUDA-PTX kernels get to the hardware limit (% of roofline), averaged over ${state.coverage.problems.length} problems, best of ${D.runs} runs.`;
