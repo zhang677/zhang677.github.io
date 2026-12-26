@@ -12,7 +12,6 @@ ptxbench_page: index
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="/assets/ptxbench/ptxbench.css">
 <style>
-.lede { margin: 4px 0 0; color: var(--text-2); }
 .scores { width: auto; min-width: min(100%, 420px); font-size: 15px; }
 .scores th:nth-child(2), .scores td:nth-child(2) { text-align: right; }
 .scores td:nth-child(2) { font-weight: 600; }
@@ -27,10 +26,7 @@ ptxbench_page: index
     <div class="row"><div class="row-label">GPU</div><div class="chips" id="f-gpu"></div></div>
   </section>
 
-  <div class="info"><div>
-    <h2 id="title"></h2>
-    <p class="lede" id="lede"></p>
-  </div></div>
+  <div class="info"><h2 id="title"></h2></div>
   <div class="tablewrap" aria-live="polite"><table class="scores">
     <thead><tr><th>LLM</th><th>Score</th></tr></thead>
     <tbody id="scores"></tbody>
@@ -82,7 +78,6 @@ function update() {
   chips("f-coverage", D.coverage.map(c => [c, c.label]), state.coverage, c => { state.coverage = c; });
   chips("f-gpu", [OVERALL, ...D.gpus].map(g => [g, g]), state.gpu, g => { state.gpu = g; });
   $("title").textContent = `GPU Kernel Index · ${state.coverage.label} · ${state.gpu}`;
-  $("lede").textContent = `How close each model’s CUDA-PTX kernels get to the hardware limit (% of roofline), averaged over ${state.coverage.problems.length} problems, best of ${D.runs} runs.`;
   const score = (m) => m.index[state.coverage.id][state.gpu];
   const body = $("scores");
   body.replaceChildren();
@@ -98,7 +93,7 @@ fetch(DATA_URL).then(r => r.json()).then(json => {
   state = readHash();
   renderNotes();
   update();
-}).catch(err => { $("lede").textContent = `Could not load data (${err}).`; });
+}).catch(err => { $("title").textContent = `Could not load data (${err}).`; });
 })();
 </script>
 </body>
