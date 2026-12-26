@@ -13,28 +13,9 @@ ptxbench_page: index
 <link rel="stylesheet" href="/assets/ptxbench/ptxbench.css">
 <style>
 .lede { margin: 4px 0 0; color: var(--text-2); }
-.rank { list-style: none; margin: 18px 0 0; padding: 0; }
-.rank li { display: grid; grid-template-columns: 22px 190px minmax(0, 1fr) 160px; gap: 0 12px; align-items: center; padding: 7px 0; }
-.rank .n { color: var(--text-3); font-size: 13.5px; text-align: right; font-variant-numeric: tabular-nums; }
-.rank .name { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14.5px; }
-.rank .bar { display: flex; align-items: center; height: 22px; background: var(--surface); border-radius: 0 4px 4px 0; }
-.rank .fill { height: 100%; border-radius: 0 4px 4px 0; min-width: 2px; }
-.rank .value { margin-left: 8px; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
-.rank .split { color: var(--text-2); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.rank .axis { padding: 0; font-size: 12px; color: var(--text-3); }
-.rank .axis span { grid-column: 3; display: flex; justify-content: space-between; }
-.rank[data-split="0"] li { grid-template-columns: 22px 190px minmax(0, 1fr); }
-.rank[data-split="0"] .split { display: none; }
-.grid th { white-space: normal; vertical-align: bottom; line-height: 1.3; }
-.grid th:nth-child(n+2), .grid td:nth-child(n+2) { text-align: right; }
-.grid th:first-child, .grid td:first-child { min-width: 150px; }
-.grid th, .grid td { padding: 7px 8px; }
-.grid td.index { font-weight: 700; }
-@media (max-width: 720px) {
-  .rank li, .rank[data-split="0"] li { grid-template-columns: 18px minmax(0, 1fr) auto; gap: 3px 8px; }
-  .rank .bar, .rank .axis span { grid-column: 2 / -1; }
-  .rank .bar { grid-row: 2; }
-}
+.scores { width: auto; min-width: min(100%, 420px); font-size: 15px; }
+.scores th:nth-child(2), .scores td:nth-child(2) { text-align: right; }
+.scores td:nth-child(2) { font-weight: 600; }
 </style>
 </head>
 <body data-page="index">
@@ -50,13 +31,10 @@ ptxbench_page: index
     <h2 id="title"></h2>
     <p class="lede" id="lede"></p>
   </div></div>
-  <div aria-live="polite">
-    <ol class="rank" id="rank"></ol>
-    <p class="note-dim" id="unranked"></p>
-    <h3>Score on each problem</h3>
-    <div class="tablewrap" style="margin-top:0"><table class="grid" id="grid"></table></div>
-    <p class="note-dim" id="footnote"></p>
-  </div>
+  <div class="tablewrap" aria-live="polite"><table class="scores">
+    <thead><tr><th>LLM</th><th>Score</th></tr></thead>
+    <tbody id="scores"></tbody>
+  </table></div>
 
   <h3>How to read this</h3>
   <ul class="notes" id="notes"></ul>
@@ -68,18 +46,10 @@ ptxbench_page: index
 (() => {
 "use strict";
 const DATA_URL = "/assets/ptxbench/kernel_index.json";   // written by collect_results_for_website/kernel_index.py
-// Same colors as the Benchmark page.
-const LLM_SLOT = {"gpt-6-astra": 2, "gpt-5.6-sol": 1, "opus-4.8": 3, "gemini-3.1-pro": 4, "glm-5.2": 5, "qwen3.8-27b": 6, "opus-5.5": 7, "gpt-6.3-astra": 8, "gemini-4-neon": 9};
 const OVERALL = "Overall";
 
 let D, state;
 const $ = (id) => document.getElementById(id);
-const el = (tag, className, text) => { const e = document.createElement(tag); if (className) e.className = className; if (text != null) e.textContent = text; return e; };
-const color = (m) => `var(--s${LLM_SLOT[m.id]})`;
-const one = (v) => v.toFixed(1);
-const gpus = () => state.gpu === OVERALL ? D.gpus : [state.gpu];
-const list = (xs) => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1];
-
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   return {coverage: D.coverage.find(c => c.id === p.get("coverage")) || D.coverage[0],
@@ -88,82 +58,20 @@ function readHash() {
 
 function chips(id, options, current, pick) {
   $(id).replaceChildren(...options.map(([value, label]) => {
-    const b = el("button", "chip", label);
-    b.type = "button";
+    const b = document.createElement("button");
+    b.className = "chip"; b.type = "button"; b.textContent = label;
     b.setAttribute("aria-pressed", value === current);
     b.addEventListener("click", () => { pick(value); update(); });
     return b;
   }));
 }
 
-function dot(m) { const s = el("span", "dot"); s.style.background = color(m); return s; }
-
-function renderRank(models) {
-  const cid = state.coverage.id, rows = models.map((m, i) => {
-    const li = el("li"), name = el("span", "name"), bar = el("span", "bar"), fill = el("span", "fill"), score = m.index[cid];
-    name.append(dot(m), m.label);
-    fill.style.width = score[state.gpu] + "%";
-    fill.style.background = color(m);
-    bar.append(fill, el("span", "value", one(score[state.gpu])));
-    li.append(el("span", "n", i + 1), name, bar, el("span", "split", D.gpus.map(g => `${g} ${one(score[g])}`).join(" · ")));
-    return li;
-  });
-  const axis = el("li", "axis"), ends = el("span");
-  axis.setAttribute("aria-hidden", "true");
-  ends.append(el("span", "", "0"), el("span", "", "100 = hardware limit"));
-  axis.append(ends);
-  $("rank").dataset.split = state.gpu === OVERALL ? 1 : 0;
-  $("rank").replaceChildren(...rows, axis);
-
-  const rest = D.models.filter(m => !m.index[cid]);
-  $("unranked").textContent = rest.length
-    ? `Not ranked, because some of the ${state.coverage.problems.length} problems have no runs: ${list(rest.map(m => m.label))}.` : "";
-}
-
-function renderGrid(models) {
-  const t = $("grid"), problems = state.coverage.problems, notes = new Map();
-  t.replaceChildren();
-  const head = t.createTHead().insertRow();
-  head.append(el("th", "", "LLM"), el("th", "", "Index"));
-  for (const p of problems) {
-    const th = el("th"), a = el("a", "", D.problems[p]);
-    a.href = "/ptxbench/benchmark/#" + new URLSearchParams({gpu: gpus()[0], w: p, q: "U", y: "pct", lang: D.language});
-    a.title = `${D.problems[p]} on the Benchmark page`;
-    th.append(a); head.append(th);
-  }
-  const body = t.createTBody();
-  for (const m of models) {
-    const row = body.insertRow(), name = row.insertCell(), index = row.insertCell();
-    const d = dot(m); d.style.display = "inline-block"; d.style.marginRight = "7px";
-    name.append(d, m.label);
-    index.className = "index"; index.textContent = one(m.index[state.coverage.id][state.gpu]);
-    for (const p of problems) {
-      const cells = gpus().map(g => m.problems[p][g]), v = cells.reduce((s, c) => s + c.score, 0) / cells.length;
-      const td = row.insertCell();
-      td.textContent = one(v);
-      td.style.background = `color-mix(in srgb, var(--accent) ${(v * 0.45).toFixed(1)}%, var(--bg))`;
-      for (const [flag, mark, text] of [["other_prompt", "†", "used a prompt written for the problem, while the other models got the general one"],
-                                         ["earlier_inputs", "‡", "used an earlier set of inputs"]]) {
-        if (!cells.some(c => c[flag])) continue;
-        td.append(el("sup", "", mark));
-        const key = mark + m.label;
-        if (!notes.has(key)) notes.set(key, {mark, label: m.label, text, problems: []});
-        notes.get(key).problems.push(D.problems[p]);
-      }
-    }
-  }
-  $("footnote").textContent = [...notes.values()].map(n => `${n.mark} ${n.label} ${n.text} (${list(n.problems)}).`).join(" ");
-}
-
 function renderNotes() {
-  const [core, full] = ["core", "full"].map(id => D.coverage.find(c => c.id === id));
-  const old = D.models.filter(m => m.index.core && m.harness.includes("multiturn")).map(m => m.label);
+  const [core, full] = ["core", "full"].map(id => D.coverage.find(c => c.id === id).problems.length);
   const items = [
-    `<b>Score.</b> On each problem, a model’s score is the best % of roofline it is expected to reach in ${D.runs} runs. Roofline is the fastest the GPU could run the problem, given its peak compute and memory bandwidth. A run with no correct kernel scores 0. The index is the plain average over problems.`,
-    `<b>Coverage.</b> Core has ${core.problems.length} problems: bf16 GEMM and four attention problems, which every ranked model has run. Full has ${full.problems.length}: Core plus fp8 GEMM, more attention, Conv2D, RMSNorm and linear attention. The two sets differ in difficulty, so compare models within one set.`,
-    `<b>GPU.</b> Overall is the average of the ${list(D.gpus)} scores.`,
-    `<b>Runs.</b> CUDA-PTX only. Any correct kernel counts, as under “Correct” on the Benchmark page. Models are compared on the same prompt where possible. With only ${D.runs} runs on most problems, treat gaps of a few points as ties.`,
-    `<b>Harness.</b> ${list(old)} submitted one kernel per turn in a multi-turn harness. The other ranked models worked in coding agents. That difference may explain part of the gap between the two groups.`,
+    `<b>Score.</b> On each problem, a model’s score is the best % of roofline its CUDA-PTX kernels are expected to reach in ${D.runs} runs. Roofline is the fastest the GPU could run the problem, given its peak compute and memory bandwidth. A run with no correct kernel scores 0. The index is the plain average over problems.`,
+    `<b>Coverage.</b> Core has ${core} problems: bf16 GEMM and four attention problems. Full has ${full}: Core plus fp8 GEMM, more attention, Conv2D, RMSNorm and linear attention. A model is listed only if it has run every problem in the set. The two sets differ in difficulty, so compare models within one set.`,
+    `<b>GPU.</b> Overall is the average of the ${D.gpus.join(" and ")} scores.`,
   ];
   $("notes").innerHTML = items.map(x => `<li>${x}</li>`).join("");
 }
@@ -174,10 +82,14 @@ function update() {
   chips("f-gpu", [OVERALL, ...D.gpus].map(g => [g, g]), state.gpu, g => { state.gpu = g; });
   $("title").textContent = `GPU Kernel Index · ${state.coverage.label} · ${state.gpu}`;
   $("lede").textContent = `How close each model’s CUDA-PTX kernels get to the hardware limit (% of roofline), averaged over ${state.coverage.problems.length} problems, best of ${D.runs} runs.`;
-  const cid = state.coverage.id;
-  const models = D.models.filter(m => m.index[cid]).sort((a, b) => b.index[cid][state.gpu] - a.index[cid][state.gpu]);
-  renderRank(models);
-  renderGrid(models);
+  const score = (m) => m.index[state.coverage.id][state.gpu];
+  const body = $("scores");
+  body.replaceChildren();
+  for (const m of D.models.filter(m => m.index[state.coverage.id]).sort((a, b) => score(b) - score(a))) {
+    const row = body.insertRow();
+    row.insertCell().textContent = m.label;
+    row.insertCell().textContent = score(m).toFixed(1);
+  }
 }
 
 fetch(DATA_URL).then(r => r.json()).then(json => {
@@ -185,7 +97,7 @@ fetch(DATA_URL).then(r => r.json()).then(json => {
   state = readHash();
   renderNotes();
   update();
-}).catch(err => { $("rank").textContent = `Could not load data (${err}).`; });
+}).catch(err => { $("lede").textContent = `Could not load data (${err}).`; });
 })();
 </script>
 </body>
