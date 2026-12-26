@@ -3,7 +3,7 @@
   nav.js marks the current tab from <body data-page>.
 {%- endcomment -%}
 <header>
-    {%- if page.ptxbench_page == "benchmark" %}
+    {%- if page.ptxbench_page == "index" %}
     <h1>PTXBench</h1>
     {%- else %}
     <h1><a href="/ptxbench/">PTXBench</a></h1>
@@ -41,7 +41,8 @@
     </div>
     <div class="tabbar">
       <nav class="tabs" aria-label="PTXBench pages">
-        <a class="tab" data-page="benchmark" href="/ptxbench/">Benchmark</a>
+        <a class="tab" data-page="index" href="/ptxbench/">GPU Kernel Index</a>
+        <a class="tab" data-page="benchmark" href="/ptxbench/benchmark/">Benchmark</a>
         <a class="tab" data-page="data-recipes" href="/ptxbench/data-recipes/">Data recipes</a>
       </nav>
       <div class="share">

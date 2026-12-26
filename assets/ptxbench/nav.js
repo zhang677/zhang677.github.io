@@ -1,8 +1,8 @@
 // PTXBench page tabs: each page keeps its selection in the URL hash; the tabs return to the last selection seen on
-// the other page (per browser, best effort: storage may be unavailable).
+// the other pages (per browser, best effort: storage may be unavailable).
 (() => {
   "use strict";
-  const BASE = {benchmark: "/ptxbench/", "data-recipes": "/ptxbench/data-recipes/"};
+  const BASE = {index: "/ptxbench/", benchmark: "/ptxbench/benchmark/", "data-recipes": "/ptxbench/data-recipes/"};
   const key = (page) => "ptxbench:hash:" + page;
   const load = (page) => { try { return localStorage.getItem(key(page)) || ""; } catch (e) { return ""; } };
   const save = (page, hash) => { try { localStorage.setItem(key(page), hash); } catch (e) { /* ignore */ } };
